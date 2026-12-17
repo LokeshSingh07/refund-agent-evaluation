@@ -1,4 +1,4 @@
-from data import USERS_DB
+from .data import USERS_DB
 from rich import print
 
 def get_user(user_id: str) -> dict | None:

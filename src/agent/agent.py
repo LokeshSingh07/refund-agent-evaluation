@@ -2,7 +2,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from .llm_model import llm_model
-from .tools import get_today_date
+from .tools import (
+    get_today_date_tool,
+    get_user_purchase_history_tool,
+    calculate_right_refund_tool,
+    issue_refund_ticket_tool,
+    logged_user,
+)
 from .prompt import AGENT_SYSTEM_PROMPT
 from .guardrail import guardrail_middleware
 from utils.response_format import AgentResponse
@@ -26,7 +32,13 @@ EXIT_COMMANDS = {"exit", "quit", "close", "end", "q", ":q"}
 CLEAR_COMMANDS = {"clear", "reset", "new"}
 
 
-tool_list = [get_today_date]
+tool_list = [
+    logged_user,
+    get_today_date_tool,
+    get_user_purchase_history_tool,
+    issue_refund_ticket_tool,
+    calculate_right_refund_tool,
+]
 
 
 agent = create_agent(
@@ -59,7 +71,7 @@ agent = create_agent(
 
 
 def new_config():
-    return {"configurable": {"thread_id": str(uuid4())}, "recursion_limit": 25}
+    return {"configurable": {"thread_id": str(uuid4())}, "recursion_limit": 50}
 
 def run_agent():
     """Run an interactive multi-turn CLI chat loop with the refund support agent."""

@@ -1,7 +1,7 @@
 import re
 from typing import Any
 from langchain.agents.middleware import before_agent, after_agent, AgentState
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.runtime import Runtime
 from rich import print
 
@@ -39,7 +39,6 @@ def input_guardrail(state: AgentState, runtime: Runtime) -> dict[str, Any] | Non
     last_message = state['messages'][-1]
 
     text = last_message.content if isinstance(last_message.content, str) else str(last_message.content)
-    error = None
     
     if not text.strip():
         return BlockGuard("your message is empty.")
@@ -58,15 +57,15 @@ def input_guardrail(state: AgentState, runtime: Runtime) -> dict[str, Any] | Non
 @before_agent(can_jump_to=["end"])
 def topic_guardrail(state: AgentState, runtime: Runtime) -> dict[str, Any] | None:
     """Block questions that are not related to customer support."""
-    last_message = state['messages'][-1] 
-    
-    text = last_message.content if isinstance(last_message.content, str) else str(last_message.content)
-    error = None
+    recent = [
+        m for m in state["messages"][-5:]
+        if isinstance(m, HumanMessage) or (isinstance(m, AIMessage) and not m.tool_calls)
+    ]
 
-    # check the lastest message for topic check 
+    # check the latest message with recent conversation context
     try:
         classifier = llm_model("groq").with_structured_output(TopicCheck)
-        verdict = classifier.invoke(TOPIC_PROMPT.format(message=text))
+        verdict = classifier.invoke([SystemMessage(TOPIC_PROMPT), *recent])
 
         if not verdict.on_topic:
             return BlockGuard(
