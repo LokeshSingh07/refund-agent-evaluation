@@ -40,9 +40,82 @@ def calculate_right_refund_tool(user_id: str, items: list[str]) -> dict:
     """Validate refund eligibility for the given order IDs or item names and calculate total refund."""
     logger.info(f"using calculate_right_refund tool to get user's: {user_id} refund")
 
+    user = get_user(user_id)
+    if not user:
+        return {
+            "user_id": user_id,
+            "eligible": False,
+            "total_refund_amount": 0.0,
+            "eligible_items": [],
+            "ineligible_items": [],
+        }
+
+    orders = user.get("orders", [])
+    today = date.today()
+    eligible_items = []
+    ineligible_items = []
+    total_refund = 0.0
+
+    for query in items:
+        query_norm = str(query).strip().lower()
+        matched_order = next(
+            (
+                o
+                for o in orders
+                if o.get("order_id", "").lower() == query_norm
+                or query_norm in o.get("item_name", "").lower()
+            ),
+            None,
+        )
+
+        if not matched_order:
+            ineligible_items.append({"item": query, "reason": "Order or item not found in purchase history."})
+            continue
+
+        status = matched_order.get("status", "").lower()
+        if status not in ELIGIBLE_STATUSES:
+            ineligible_items.append(
+                {
+                    "order_id": matched_order.get("order_id"),
+                    "item_name": matched_order.get("item_name"),
+                    "reason": f"Order status is '{status}'; only delivered orders are eligible for refund.",
+                }
+            )
+            continue
+
+        order_date = date.fromisoformat(matched_order["order_date"])
+        days_since_order = (today - order_date).days
+        if days_since_order > RETURN_WINDOW_DAYS:
+            ineligible_items.append(
+                {
+                    "order_id": matched_order.get("order_id"),
+                    "item_name": matched_order.get("item_name"),
+                    "reason": f"Order is {days_since_order} days old, exceeding the {RETURN_WINDOW_DAYS}-day return window.",
+                }
+            )
+            continue
+
+        item_refund = round(float(matched_order["price"]) * int(matched_order["quantity"]), 2)
+        total_refund = round(total_refund + item_refund, 2)
+        eligible_items.append(
+            {
+                "order_id": matched_order.get("order_id"),
+                "item_name": matched_order.get("item_name"),
+                "refund_amount": item_refund,
+                "currency": matched_order.get("currency", "USD"),
+            }
+        )
+
     return {
-        "user": user_id,
+        "user_id": user_id,
+        "eligible": len(eligible_items) > 0,
+        "total_refund_amount": total_refund,
+        "currency": "USD",
+        "eligible_items": eligible_items,
+        "ineligible_items": ineligible_items,
     }
+
+
 
 
     
