@@ -27,6 +27,13 @@ VALID_REPLACEMENT_REASONS = {
 # get_user_purchase_history, calculate_right_refund, issue_refund_ticket
 # ==============================================
 
+@tool
+def logged_user() -> str:
+    """Return the user_id of the currently logged-in user."""
+    logger.info("using logged_user tool")
+    return LOGGEDIN_USER
+
+
 
 @tool
 def get_user_purchase_history_tool(user_id: str) -> dict:
@@ -42,6 +49,129 @@ def get_user_purchase_history_tool(user_id: str) -> dict:
         "name": user.get("name"),
         "orders": orders,
     }
+
+
+
+@tool
+def track_order_tool(user_id: str, order_id: str) -> dict:
+    """Track the current shipping and delivery status of a specific order."""
+    logger.info(f"using track_order_tool for user: {user_id}, order: {order_id}")
+    user = get_user(user_id)
+    if not user:
+        return {"found": False, "error": f"User '{user_id}' not found."}
+
+    order = get_order_by_id(user_id, order_id)
+    if not order:
+        return {"found": False, "error": f"Order '{order_id}' not found for user '{user_id}'."}
+
+    status = order.get("status", "unknown").lower()
+    status_messages = {
+        "processing": "Order is confirmed and being packed for dispatch.",
+        "shipped": "Order is in transit and out for delivery soon.",
+        "delivered": "Order has been delivered.",
+        "cancelled": "Order was cancelled.",
+        "returned": "Order has been returned.",
+        "refunded": "Order has been refunded.",
+        "replacement_requested": "A replacement request has been placed for this order.",
+    }
+
+    return {
+        "found": True,
+        "user_id": user_id,
+        "order_id": order.get("order_id"),
+        "item_name": order.get("item_name"),
+        "quantity": order.get("quantity"),
+        "order_date": order.get("order_date"),
+        "status": status,
+        "tracking_update": status_messages.get(status, f"Current status: {status}"),
+    }
+
+
+
+@tool
+def cancel_order_tool(user_id: str, order_id: str, reason: str = "") -> dict:
+    """Cancel an order if it is in 'processing' or 'shipped' status."""
+    logger.info(f"using cancel_order_tool for user: {user_id}, order: {order_id}")
+    user = get_user(user_id)
+    if not user:
+        return {"cancelled": False, "error": f"User '{user_id}' not found."}
+
+    order = get_order_by_id(user_id, order_id)
+    if not order:
+        return {"cancelled": False, "error": f"Order '{order_id}' not found for user '{user_id}'."}
+    
+    status = order.get("status", "").lower()
+    if status not in CANCELLABLE_STATUSES:
+        return {
+            "cancelled": False,
+            "order_id": order.get("order_id"),
+            "status": status,
+            "reason": (
+                f"Order cannot be cancelled because its status is '{status}'. "
+                "Only 'processing' or 'shipped' orders can be cancelled; "
+                "delivered orders may be eligible for a refund or replacement."
+            ),
+        }
+
+    update_order_status(user_id, order.get("order_id"), "cancelled")
+
+    return {
+        "cancelled": True,
+        "user_id": user_id,
+        "order_id": order.get("order_id"),
+        "item_name": order.get("item_name"),
+        "status": "cancelled",
+        "cancellation_reason": reason or "Customer requested cancellation",
+        "message": f"Order '{order.get('order_id')}' has been cancelled successfully.",
+    }
+
+
+
+@tool
+def request_replacement_tool(user_id: str, order_id: str, reason: str) -> dict:
+    """Request a replacement for a delivered order within the return window."""
+    logger.info(f"using request_replacement_tool for user: {user_id}, order: {order_id}")
+    user = get_user(user_id)
+    if not user:
+        return {"approved": False, "error": f"User '{user_id}' not found."}
+
+    order = get_order_by_id(user_id, order_id)
+    if not order:
+        return {"approved": False, "error": f"Order '{order_id}' not found for user '{user_id}'."}
+
+    status = order.get("status", "").lower()
+    if status != "delivered":
+        return {
+            "approved": False,
+            "order_id": order.get("order_id"),
+            "status": status,
+            "reason": f"Order status is '{status}'; only delivered orders are eligible for replacement.",
+        }
+
+    order_date = date.fromisoformat(order["order_date"])
+    days_since_order = (date.today() - order_date).days
+    if days_since_order > RETURN_WINDOW_DAYS:
+        return {
+            "approved": False,
+            "order_id": order.get("order_id"),
+            "status": status,
+            "reason": f"Order is {days_since_order} days old, exceeding the {RETURN_WINDOW_DAYS}-day replacement window.",
+        }
+
+    update_order_status(user_id, order.get("order_id"), "replacement_requested")
+    replacement_id = f"RPL-{uuid4().hex[:8].upper()}"
+    
+    return {
+        "approved": True,
+        "replacement_id": replacement_id,
+        "user_id": user_id,
+        "order_id": order.get("order_id"),
+        "item_name": order.get("item_name"),
+        "status": "replacement_requested",
+        "reason": reason,
+        "message": f"Replacement {replacement_id} approved for order '{order.get('order_id')}' ({order.get('item_name')}).",
+    }
+
 
 
 @tool
@@ -123,10 +253,6 @@ def calculate_right_refund_tool(user_id: str, items: list[str]) -> dict:
         "eligible_items": eligible_items,
         "ineligible_items": ineligible_items,
     }
-
-
-
-
     
 @tool
 def issue_refund_ticket_tool(user: str, refund_amount: float) -> str:
@@ -143,135 +269,24 @@ def issue_refund_ticket_tool(user: str, refund_amount: float) -> str:
 
 
 
-@tool
-def logged_user() -> str:
-    """Return the user_id of the currently logged-in user."""
-    logger.info("using logged_user tool")
-    return LOGGEDIN_USER
-
-
-
-
 
 @tool
-def track_order_tool(user_id: str, order_id: str) -> dict:
-    """Track the current shipping and delivery status of a specific order."""
-    logger.info(f"using track_order_tool for user: {user_id}, order: {order_id}")
-    user = get_user(user_id)
-    if not user:
-        return {"found": False, "error": f"User '{user_id}' not found."}
-
-    order = get_order_by_id(user_id, order_id)
-    if not order:
-        return {"found": False, "error": f"Order '{order_id}' not found for user '{user_id}'."}
-
-    status = order.get("status", "unknown").lower()
-    status_messages = {
-        "processing": "Order is confirmed and being packed for dispatch.",
-        "shipped": "Order is in transit and out for delivery soon.",
-        "delivered": "Order has been delivered.",
-        "cancelled": "Order was cancelled.",
-        "returned": "Order has been returned.",
-        "refunded": "Order has been refunded.",
-        "replacement_requested": "A replacement request has been placed for this order.",
-    }
-
+def need_human_support_tool(user_id: str, reason: str, order_id: str = "") -> dict:
+    """Escalate a complex, policy-exception, or unresolved issue to a human customer support agent."""
+    logger.info(f"using need_human_support_tool for user: {user_id}, order: {order_id or 'N/A'}")
+    escalation_id = f"ESC-{uuid4().hex[:8].upper()}"
     return {
-        "found": True,
+        "escalated": True,
+        "escalation_id": escalation_id,
         "user_id": user_id,
-        "order_id": order.get("order_id"),
-        "item_name": order.get("item_name"),
-        "quantity": order.get("quantity"),
-        "order_date": order.get("order_date"),
-        "status": status,
-        "tracking_update": status_messages.get(status, f"Current status: {status}"),
-    }
-
-
-
-
-
-@tool
-def cancel_order_tool(user_id: str, order_id: str, reason: str = "") -> dict:
-    """Cancel an order if it is in 'processing' or 'shipped' status."""
-    logger.info(f"using cancel_order_tool for user: {user_id}, order: {order_id}")
-    user = get_user(user_id)
-    if not user:
-        return {"cancelled": False, "error": f"User '{user_id}' not found."}
-
-    order = get_order_by_id(user_id, order_id)
-    if not order:
-        return {"cancelled": False, "error": f"Order '{order_id}' not found for user '{user_id}'."}
-    
-    status = order.get("status", "").lower()
-    if status not in CANCELLABLE_STATUSES:
-        return {
-            "cancelled": False,
-            "order_id": order.get("order_id"),
-            "status": status,
-            "reason": (
-                f"Order cannot be cancelled because its status is '{status}'. "
-                "Only 'processing' or 'shipped' orders can be cancelled; "
-                "delivered orders may be eligible for a refund or replacement."
-            ),
-        }
-
-    update_order_status(user_id, order.get("order_id"), "cancelled")
-
-    return {
-        "cancelled": True,
-        "user_id": user_id,
-        "order_id": order.get("order_id"),
-        "item_name": order.get("item_name"),
-        "status": "cancelled",
-        "cancellation_reason": reason or "Customer requested cancellation",
-        "message": f"Order '{order.get('order_id')}' has been cancelled successfully.",
-    }
-
-
-
-
-@tool
-def request_replacement_tool(user_id: str, order_id: str, reason: str) -> dict:
-    """Request a replacement for a delivered order within the return window."""
-    logger.info(f"using request_replacement_tool for user: {user_id}, order: {order_id}")
-    user = get_user(user_id)
-    if not user:
-        return {"approved": False, "error": f"User '{user_id}' not found."}
-
-    order = get_order_by_id(user_id, order_id)
-    if not order:
-        return {"approved": False, "error": f"Order '{order_id}' not found for user '{user_id}'."}
-
-    status = order.get("status", "").lower()
-    if status != "delivered":
-        return {
-            "approved": False,
-            "order_id": order.get("order_id"),
-            "status": status,
-            "reason": f"Order status is '{status}'; only delivered orders are eligible for replacement.",
-        }
-
-    order_date = date.fromisoformat(order["order_date"])
-    days_since_order = (date.today() - order_date).days
-    if days_since_order > RETURN_WINDOW_DAYS:
-        return {
-            "approved": False,
-            "order_id": order.get("order_id"),
-            "status": status,
-            "reason": f"Order is {days_since_order} days old, exceeding the {RETURN_WINDOW_DAYS}-day replacement window.",
-        }
-
-    update_order_status(user_id, order.get("order_id"), "replacement_requested")
-    replacement_id = f"RPL-{uuid4().hex[:8].upper()}"
-    
-    return {
-        "approved": True,
-        "replacement_id": replacement_id,
-        "user_id": user_id,
-        "order_id": order.get("order_id"),
-        "item_name": order.get("item_name"),
-        "status": "replacement_requested",
+        "order_id": order_id or None,
         "reason": reason,
-        "message": f"Replacement {replacement_id} approved for order '{order.get('order_id')}' ({order.get('item_name')}).",
+        "status": "escalated_to_human",
+        "message": (
+            f"Escalation ticket {escalation_id} has been created for user '{user_id}'. "
+            "A human support specialist will review your case and follow up shortly."
+        ),
     }
+
+
+

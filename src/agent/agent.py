@@ -10,6 +10,7 @@ from .tools import (
     track_order_tool,
     cancel_order_tool,
     request_replacement_tool,
+    need_human_support_tool,
 )
 from .prompt import AGENT_SYSTEM_PROMPT
 from .guardrail import guardrail_middleware
@@ -42,6 +43,7 @@ tool_list = [
     track_order_tool,
     cancel_order_tool,
     request_replacement_tool,
+    need_human_support_tool,
 ]
 
 
