@@ -5,4 +5,4 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s"
 )
 
-logger = logging.getLogger("agent_evaluation")
+logger = logging.getLogger("[agent_evaluation]")
