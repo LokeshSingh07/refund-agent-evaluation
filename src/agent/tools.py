@@ -4,7 +4,7 @@ from uuid import uuid4
 from dotenv import load_dotenv
 from langchain.tools import tool
 
-from db.db import get_user, get_user_purchase_history
+from db.db import get_order_by_id, get_user, get_user_purchase_history, update_order_status
 from utils.logger import logger
 
 load_dotenv()
@@ -15,7 +15,7 @@ ELIGIBLE_STATUSES = {"delivered"}
 
 
 # ==============================================
-# get_user_purchase_history, calculate_right_refund, issue_refund_ticket, get_today_date
+# get_user_purchase_history, calculate_right_refund, issue_refund_ticket
 # ==============================================
 
 
@@ -135,15 +135,34 @@ def issue_refund_ticket_tool(user: str, refund_amount: float) -> str:
 
 
 @tool
-def get_today_date_tool() -> str:
-    """Return today's date in ISO format (YYYY-MM-DD)."""
-    logger.info("using a date tool")
-    return date.today().isoformat()
-
-
-
-@tool
 def logged_user() -> str:
     """Return the user_id of the currently logged-in user."""
     logger.info("using logged_user tool")
     return LOGGEDIN_USER
+
+
+
+
+
+@tool
+def track_order_tool(user_id: str, order_id: str) -> dict:
+    """Track the current shipping and delivery status of a specific order."""
+    logger.info(f"using track_order_tool for user: {user_id}, order: {order_id}")
+    
+
+
+
+
+@tool
+def cancel_order_tool(user_id: str, order_id: str, reason: str = "") -> dict:
+    """Cancel an order if it is still in 'processing' status."""
+    
+
+
+
+
+@tool
+def request_replacement_tool(user_id: str, order_id: str, reason: str) -> dict:
+    """Request a replacement for a delivered order within the return window."""
+    logger.info(f"using request_replacement_tool for user: {user_id}, order: {order_id}")
+    

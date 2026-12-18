@@ -3,11 +3,13 @@ load_dotenv()
 
 from .llm_model import llm_model
 from .tools import (
-    get_today_date_tool,
     get_user_purchase_history_tool,
     calculate_right_refund_tool,
     issue_refund_ticket_tool,
     logged_user,
+    track_order_tool,
+    cancel_order_tool,
+    request_replacement_tool,
 )
 from .prompt import AGENT_SYSTEM_PROMPT
 from .guardrail import guardrail_middleware
@@ -34,10 +36,12 @@ CLEAR_COMMANDS = {"clear", "reset", "new"}
 
 tool_list = [
     logged_user,
-    get_today_date_tool,
     get_user_purchase_history_tool,
     issue_refund_ticket_tool,
     calculate_right_refund_tool,
+    track_order_tool,
+    cancel_order_tool,
+    request_replacement_tool,
 ]
 
 
