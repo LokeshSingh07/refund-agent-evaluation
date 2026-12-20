@@ -25,6 +25,8 @@ step_efficiency = PlanAdherenceMetric(
 for golden in dataset.evals_iterator(metrics=[step_efficiency]):
     agent.invoke(
         {"messages": [{"role": "user", "content": golden.input}]},
-        config={"configurable": {"thread_id": str(uuid4())},
-        "callbacks": [CallbackHandler()]}
+        config={
+            "configurable": {"thread_id": str(uuid4())},
+            "callbacks": [CallbackHandler()]
+        }
     )

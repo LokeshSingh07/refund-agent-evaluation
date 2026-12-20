@@ -45,6 +45,8 @@ task_completion = TaskCompletionMetric(
 for golden in dataset.evals_iterator(metrics=[task_completion]):
     agent.invoke(
         {"messages": [{"role": "user", "content": golden.input}]},
-        config={"configurable": {"thread_id": str(uuid4())},
-        "callbacks": [CallbackHandler()]}
+        config={
+            "configurable": {"thread_id": str(uuid4())},
+            "callbacks": [CallbackHandler()]
+        }
     )
