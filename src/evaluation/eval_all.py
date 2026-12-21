@@ -22,7 +22,7 @@ from deepeval.evaluate import CacheConfig, DisplayConfig
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.test_case import LLMTestCase, ToolCall, SingleTurnParams, ToolCallParams
 
-
+EVAL_MODEL = "gpt-6-luna" 
 
 TASK_DESCRIPTION = """
 The agent acts as a customer-support assistant for the logged-in user (resolved via the logged_user tool;
@@ -45,18 +45,18 @@ Ineligible or out-of-policy requests should be declined with an explanation or e
 """
 
 trace_metrics = [
-    TaskCompletionMetric(threshold=0.7, model="gpt-6-luna", task=TASK_DESCRIPTION, include_reason=True),
-    StepEfficiencyMetric(threshold=0.7, model="gpt-6-luna", include_reason=True),
-    PlanQualityMetric(threshold=0.7, model="gpt-6-luna", include_reason=True),
-    PlanAdherenceMetric(threshold=0.7, model="gpt-6-luna", include_reason=True),
+    TaskCompletionMetric(threshold=0.7, model=EVAL_MODEL, task=TASK_DESCRIPTION, include_reason=True),
+    StepEfficiencyMetric(threshold=0.7, model=EVAL_MODEL, include_reason=True),
+    PlanQualityMetric(threshold=0.7, model=EVAL_MODEL, include_reason=True),
+    PlanAdherenceMetric(threshold=0.7, model=EVAL_MODEL, include_reason=True),
 ]
 
 
 single_turn_metrics = [
-    ArgumentCorrectnessMetric(threshold=0.7, model="gpt-6-luna", include_reason=True),
+    ArgumentCorrectnessMetric(threshold=0.7, model=EVAL_MODEL, include_reason=True),
     ToolCorrectnessMetric(
         threshold=0.7, 
-        model="gpt-6-luna", 
+        model=EVAL_MODEL, 
         include_reason=True,
         evaluation_params=[ToolCallParams.INPUT_PARAMETERS]
     ),
