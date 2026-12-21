@@ -9,7 +9,7 @@ These metrics evaluate the agent's overall behavior and reasoning trace without 
 
 1. **`task_completion` (Task Completion)**
    - **What it means:** Measures whether the agent actually achieved the user's goal.
-   - **What it checks:** Compares the user's request, the agent's tool calls/trace, and the final answer against the `task` description (e.g., did it verify the 7-day return window and issue a refund ticket, or properly decline/escalate?).
+   - **What it checks:** Compares the user's request, the agent's tool calls/trace, and the final answer against the `task` description (e.g., did it verify the 14-day return window and issue a refund ticket, or properly decline/escalate?).
 
 2. **`step_efficiency` (Step Efficiency)**
    - **What it means:** Measures whether the agent solved the task without wasted or redundant steps.

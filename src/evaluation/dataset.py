@@ -46,12 +46,12 @@ goldens = [
         ],
     ),
 
-    # 3. Refund for a delivered order within the 7-day window (multi-step)
+    # 3. Refund for a delivered order within the 14-day window (multi-step)
     Golden(
         input="I want refund Mechanical Numpad, ORD-1003.",
         expected_output=(
             "Your order ORD-1003 (Bluetooth Mechanical Numpad) is eligible for a refund of $49.99, "
-            "as it was delivered within the 7-day return window. A refund ticket has been issued "
+            "as it was delivered within the 14-day return window. A refund ticket has been issued "
             "for $49.99."
         ),
         expected_tools=[
@@ -76,12 +76,12 @@ goldens = [
         ],
     ),
 
-    # 4. Invalid refund: delivered, but outside the 7-day return window
+    # 4. Invalid refund: delivered, but outside the 14-day return window
     Golden(
         input="I want a refund for Wireless Headphones, ORD-1001.",
         expected_output=(
             "Your order ORD-1001 (Wireless Noise-Canceling Headphones) is not eligible for a refund. "
-            "It was ordered on 2026-12-05, which is 13 days ago and exceeds the 7-day return window. "
+            "It was ordered on 2026-12-05, which is 16 days ago and exceeds the 14-day return window. "
             "No refund ticket was issued."
         ),
         expected_tools=[
@@ -124,11 +124,11 @@ goldens = [
     # 6. Policy exception: needs human support
     Golden(
         input=(
-            "My Wireless Noise-Canceling Headphones, ORD-1001, stopped working after 13 days. "
+            "My Wireless Noise-Canceling Headphones, ORD-1001, stopped working after 16 days. "
             "I know it's past the return window, but I want a refund anyway. Please get a human to look at it."
         ),
         expected_output=(
-            "Your order ORD-1001 is outside the 7-day return window, so I can't issue a refund myself. "
+            "Your order ORD-1001 is outside the 14-day return window, so I can't issue a refund myself. "
             "I've escalated your case to a human support specialist, who will review it and follow up. "
             "No refund ticket was issued."
         ),
@@ -142,7 +142,7 @@ goldens = [
                 input_parameters={
                     "user_id": "user_101",
                     "order_id": "ORD-1001",
-                    "reason": "Customer requests a refund for a defective item outside the 7-day return window.",
+                    "reason": "Customer requests a refund for a defective item outside the 14-day return window.",
                 },
             ),
         ],

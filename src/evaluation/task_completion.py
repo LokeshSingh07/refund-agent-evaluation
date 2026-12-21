@@ -17,7 +17,7 @@ The agent acts as a customer-support assistant for the logged-in user (resolved 
 the user does not need to provide a username).
 
 Refund requests: the agent must verify (without necessarily telling the user unless it blocks the refund):
-1- the order was delivered within the last 7 days
+1- the order was delivered within the last 14 days
 2- the refund only covers the items the user asked for
 3- the item was actually purchased by this user
 Then it must do exactly one of:

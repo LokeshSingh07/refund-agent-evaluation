@@ -10,7 +10,7 @@ from utils.logger import logger
 load_dotenv()
 
 LOGGEDIN_USER = "user_101"
-RETURN_WINDOW_DAYS = 7
+RETURN_WINDOW_DAYS = 14
 ELIGIBLE_STATUSES = {"delivered"}
 CANCELLABLE_STATUSES = {"processing", "shipped"}
 
